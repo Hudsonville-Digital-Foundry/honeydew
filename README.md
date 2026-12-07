@@ -99,3 +99,15 @@ npm run dev
 Reminders go out from the scheduler, `go run . schedule:work`.
 
 `go test ./...` runs the tests, and `npm run check` lints and typechecks the frontend. `AGENTS.md` has the conventions.
+
+## License
+
+Honeydew is source available under the [Elastic License 2.0](LICENSE) (ELv2), with an [additional permission](LICENSE-EXCEPTION.md) from Hudsonville Digital Foundry. It is not open source by the OSI definition.
+
+In short:
+
+- You can use, copy, and modify Honeydew for your own houses or business, including giving family, guests and tenants access.
+- If you are a property manager, IT provider, or other service business, you can host a separate instance for each of your clients, with its own database, and charge for it.
+- You cannot offer Honeydew to the public as a hosted or managed service, run a multi-tenant version of it, or remove its license notices.
+
+This summary is for convenience only. [LICENSE](LICENSE) and [LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md) are the terms that apply.
