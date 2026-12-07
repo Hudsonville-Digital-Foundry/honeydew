@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react';
 import { Button, Text, useRecord } from '@/components/form';
 import { Front } from '@/components/front';
 
@@ -18,6 +19,9 @@ export default function Login() {
                 <Button type="submit" className="w-full" disabled={form.saving}>
                     Sign in
                 </Button>
+                <Link href="/forgot-password" className="flex min-h-11 items-center font-semibold text-leaf underline">
+                    Forgot your password?
+                </Link>
             </form>
         </Front>
     );

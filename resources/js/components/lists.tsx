@@ -1,9 +1,9 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { Check, FileText, Paperclip, Pencil } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { EntrySheet, PaperSheet, UpkeepDetail, UploadSheet, type PaperLinks } from '@/components/sheets';
+import { EntrySheet, PaperSheet, PlanSheet, UpkeepDetail, UploadSheet, type PaperLinks } from '@/components/sheets';
 import { day, daysUntil, due, money, paperKinds, stages, where } from '@/lib/format';
-import type { Entry, Fact, Job, Paper, Shared, Upkeep } from '@/types';
+import type { Entry, Fact, Job, Paper, Plan, Shared, Upkeep } from '@/types';
 
 export function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
     return (
@@ -90,6 +90,7 @@ export function JobList({ jobs, showStage = true }: { jobs: Job[]; showStage?: b
                         ? `waiting on ${job.waiting_on}`
                         : showStage && job.stage !== 'done' && stages[job.stage].toLowerCase(),
                     job.user?.name,
+                    ...job.tags,
                     steps.length > 0 && `${steps.filter((step) => step.done).length} of ${steps.length} steps done`,
                 ].filter(Boolean);
 
@@ -229,6 +230,26 @@ export function PaperGrid({ papers }: { papers: Paper[] }) {
             </ul>
             {editing && <PaperSheet paper={editing} onClose={() => setEditing(null)} />}
         </>
+    );
+}
+
+export function PlansSection({ plans, placeId, jobId }: { plans: Plan[]; placeId?: number; jobId?: number }) {
+    const [adding, setAdding] = useState(false);
+
+    return (
+        <Section title="Plans" action={<Add onClick={() => setAdding(true)}>Draw a plan</Add>}>
+            {plans.length === 0 && <Empty>Draw it to scale and see what fits before you build it.</Empty>}
+            <ul className="divide-y divide-line">
+                {plans.map((plan) => (
+                    <li key={plan.id}>
+                        <Link href={`/plans/${plan.id}`} className="block py-3 font-semibold">
+                            {plan.name}
+                        </Link>
+                    </li>
+                ))}
+            </ul>
+            {adding && <PlanSheet placeId={placeId} jobId={jobId} onClose={() => setAdding(false)} />}
+        </Section>
     );
 }
 

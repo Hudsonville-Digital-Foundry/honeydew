@@ -30,7 +30,7 @@ func (f *Form) Rules() validation.Rules {
 	)
 }
 
-func (f *Form) fill(person *models.Person) {
+func (f *Form) Fill(person *models.Person) {
 	person.Name, person.Trade, person.Company = f.Name, f.Trade, f.Company
 	person.Phone, person.Email, person.Notes = f.Phone, f.Email, f.Notes
 }
@@ -51,7 +51,7 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	person := models.Person{HouseID: models.CurrentHouse(r).ID}
-	form.fill(&person)
+	form.Fill(&person)
 	if err := model.Create(r, &person); err != nil {
 		return web.Fail(err)
 	}
@@ -87,7 +87,7 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	form.fill(&person)
+	form.Fill(&person)
 	if err := model.Save(r, &person); err != nil {
 		return web.Fail(err)
 	}

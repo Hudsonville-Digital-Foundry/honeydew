@@ -4,7 +4,7 @@ import { X } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { Choice, Fact, Shared } from '@/types';
 
-type Value = string | number | boolean | null | Fact[] | string[];
+type Value = string | number | boolean | null | Fact[] | string[] | number[];
 type Values = Record<string, Value>;
 
 /** A form for one record. Text boxes hold text; blanks go to the server as null, and *_cents fields as cents. */
@@ -41,6 +41,7 @@ export function useRecord(initial: Values) {
 function outgoing(values: Values): Record<string, FormDataConvertible> {
     return Object.fromEntries(
         Object.entries(values).map(([name, value]) => {
+            if (name === 'tags' && typeof value === 'string') return [name, value.split(',')];
             if (value === '') return [name, null];
             if (name.endsWith('_cents') && typeof value === 'string') {
                 const dollars = Number(value.replace(/[$,\s]/g, ''));
@@ -50,7 +51,7 @@ function outgoing(values: Values): Record<string, FormDataConvertible> {
 
             return [
                 name,
-                Array.isArray(value) ? value.map((item) => (typeof item === 'string' ? item : { ...item })) : value,
+                Array.isArray(value) ? value.map((item) => (typeof item !== 'object' ? item : { ...item })) : value,
             ];
         }),
     );
@@ -335,5 +336,40 @@ export function RecordSheet({
                 </div>
             </form>
         </Sheet>
+    );
+}
+
+export function Tick({ label, on, toggle }: { label: string; on: boolean; toggle: () => void }) {
+    return (
+        <label className="flex min-h-11 items-center gap-3">
+            <input type="checkbox" className="size-6 shrink-0 accent-leaf" checked={on} onChange={toggle} />
+            {label}
+        </label>
+    );
+}
+
+/** An address to copy. */
+export function CopyBox({ text }: { text: string }) {
+    const [copied, setCopied] = useState(false);
+
+    return (
+        <div className="flex gap-2">
+            <input
+                readOnly
+                aria-label="Text to copy"
+                className="field"
+                value={text}
+                onFocus={(event) => event.target.select()}
+            />
+            {/* Browsers only let a page copy over HTTPS. */}
+            {window.isSecureContext && (
+                <Button
+                    look="plain"
+                    onClick={() => void navigator.clipboard.writeText(text).then(() => setCopied(true))}
+                >
+                    {copied ? 'Copied' : 'Copy'}
+                </Button>
+            )}
+        </div>
     );
 }

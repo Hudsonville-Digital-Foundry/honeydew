@@ -74,7 +74,12 @@ func open(archive *zip.Reader) (File, error) {
 	}
 	for _, upkeep := range file.Upkeep {
 		if upkeep.Every < 1 || upkeep.Every > 365 || !slices.Contains(models.Units, upkeep.Unit) ||
-			(upkeep.Month != nil && (*upkeep.Month < 1 || *upkeep.Month > 12)) {
+			!isMonth(upkeep.Month) || !isMonth(upkeep.FromMonth) || !isMonth(upkeep.ToMonth) {
+			return file, ErrNotAHouse
+		}
+	}
+	for _, plan := range file.Plans {
+		if models.ProblemWith(plan.Items.V) != "" {
 			return file, ErrNotAHouse
 		}
 	}
@@ -86,6 +91,10 @@ func open(archive *zip.Reader) (File, error) {
 	}
 
 	return file, nil
+}
+
+func isMonth(month *int64) bool {
+	return month == nil || (*month >= 1 && *month <= 12)
 }
 
 // ids maps the IDs in the file to the ones the records get here.
@@ -108,11 +117,11 @@ type importer struct {
 	stored   *[]string
 	unpacked int64
 
-	places, things, people, upkeep, jobs, entries ids
+	places, things, people, upkeep, jobs, entries, papers ids
 }
 
 func (i *importer) run(ctx context.Context) error {
-	i.places, i.things, i.people, i.upkeep, i.jobs, i.entries = ids{}, ids{}, ids{}, ids{}, ids{}, ids{}
+	i.places, i.things, i.people, i.upkeep, i.jobs, i.entries, i.papers = ids{}, ids{}, ids{}, ids{}, ids{}, ids{}, ids{}
 
 	house := &i.file.House
 	house.ID, house.CalendarToken = 0, str.Random(40)
@@ -176,6 +185,13 @@ func (i *importer) run(ctx context.Context) error {
 			return err
 		}
 	}
+	for _, plan := range i.file.Plans {
+		plan.ID, plan.HouseID, plan.Place, plan.Job = 0, house.ID, nil, nil
+		plan.PlaceID, plan.JobID, plan.BackdropID = i.places.of(plan.PlaceID), i.jobs.of(plan.JobID), i.papers.of(plan.BackdropID)
+		if err := model.Create(ctx, &plan); err != nil {
+			return err
+		}
+	}
 
 	return nil
 }
@@ -184,6 +200,7 @@ func (i *importer) importJobs(ctx context.Context) error {
 	for _, job := range i.file.Jobs {
 		old, steps := job.ID, job.Steps
 		job.ID, job.HouseID, job.UserID = 0, i.file.House.ID, nil
+		job.Tags.V = models.CleanTags(job.Tags.V)
 		job.Thing, job.Place, job.Person, job.User, job.Steps = nil, nil, nil, nil, nil
 		job.ThingID, job.PlaceID, job.PersonID = i.things.of(job.ThingID), i.places.of(job.PlaceID), i.people.of(job.PersonID)
 		if err := model.Create(ctx, &job); err != nil {
@@ -245,7 +262,12 @@ func (i *importer) importPaper(ctx context.Context, item Paper) error {
 		paper.Kind = "other"
 	}
 
-	return model.Create(ctx, &paper)
+	if err := model.Create(ctx, &paper); err != nil {
+		return err
+	}
+	i.papers[item.ID] = paper.ID
+
+	return nil
 }
 
 type counter struct {

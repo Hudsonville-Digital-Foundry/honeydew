@@ -2,10 +2,20 @@ import { Link } from '@inertiajs/react';
 import { useState } from 'react';
 import { Button } from '@/components/form';
 import Layout from '@/components/layout';
-import { Add, Empty, EntryList, FactList, JobList, PapersSection, Section, UpkeepList } from '@/components/lists';
-import { EntrySheet, JobSheet, PlaceSheet, ThingSheet, UpkeepSheet } from '@/components/sheets';
+import {
+    Add,
+    Empty,
+    EntryList,
+    FactList,
+    JobList,
+    PapersSection,
+    PlansSection,
+    Section,
+    UpkeepList,
+} from '@/components/lists';
+import { EntrySheet, JobSheet, PlaceSheet, AddThing, UpkeepSheet } from '@/components/sheets';
 import { floors } from '@/lib/format';
-import type { Entry, Job, Paper, Place, Thing, Upkeep } from '@/types';
+import type { Entry, Job, Paper, Place, Plan, Thing, Upkeep } from '@/types';
 
 interface Props {
     place: Place;
@@ -14,9 +24,10 @@ interface Props {
     jobs: Job[];
     entries: Entry[];
     papers: Paper[];
+    plans: Plan[];
 }
 
-export default function Show({ place, things, upkeep, jobs, entries, papers }: Props) {
+export default function Show({ place, things, upkeep, jobs, entries, papers, plans }: Props) {
     const [open, setOpen] = useState<'edit' | 'thing' | 'upkeep' | 'job' | 'entry' | null>(null);
     const close = () => setOpen(null);
     const here = things.filter((thing) => !thing.retired_on);
@@ -52,6 +63,7 @@ export default function Show({ place, things, upkeep, jobs, entries, papers }: P
                             ))}
                         </ul>
                     </Section>
+                    <PlansSection plans={plans} placeId={place.id} />
                     <PapersSection papers={papers} links={{ place_id: place.id }} />
                 </div>
                 <div>
@@ -76,7 +88,7 @@ export default function Show({ place, things, upkeep, jobs, entries, papers }: P
             </div>
 
             {open === 'edit' && <PlaceSheet place={place} onClose={close} />}
-            {open === 'thing' && <ThingSheet placeId={place.id} onClose={close} />}
+            {open === 'thing' && <AddThing placeId={place.id} onClose={close} />}
             {open === 'job' && <JobSheet placeId={place.id} onClose={close} />}
             {open === 'upkeep' && <UpkeepSheet placeId={place.id} onClose={close} />}
             {open === 'entry' && <EntrySheet placeId={place.id} onClose={close} />}

@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { Shared } from '@/types';
 
 const nav = [
-    { href: '/', label: 'House', icon: House, also: ['/rooms', '/things'] },
+    { href: '/', label: 'House', icon: House, also: ['/rooms', '/things', '/plans', '/guests', '/labels'] },
     { href: '/todo', label: 'To do', icon: ListTodo, also: ['/jobs'] },
     { href: '/timeline', label: 'Timeline', icon: History, also: [] },
     { href: '/papers', label: 'Papers', icon: Files, also: [] },
@@ -19,7 +19,7 @@ export default function Layout({ title, children }: { title: string; children: R
     return (
         <div className="pb-28 md:pb-16">
             <Head title={title} />
-            <header className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 px-4 py-2 md:py-4">
+            <header className="print:hidden mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 px-4 py-2 md:py-4">
                 {houses.length > 1 ? (
                     <select
                         aria-label="House"

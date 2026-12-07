@@ -95,6 +95,11 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	return Serve(&paper)
+}
+
+// Serve shows a paper in the browser when that's safe, and downloads it otherwise.
+func Serve(paper *models.Paper) *web.Response {
 	disk := storage.Use(models.PapersDisk)
 	if slices.Contains(inline, paper.Mime) {
 		return web.DiskFile(disk, paper.Path).

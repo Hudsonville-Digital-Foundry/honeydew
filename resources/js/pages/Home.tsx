@@ -4,18 +4,20 @@ import Layout from '@/components/layout';
 import { Add, Empty, EntryList, JobList, Section, UpkeepList } from '@/components/lists';
 import { NightHouse, type Room } from '@/components/night';
 import { EntrySheet, JobSheet, PlaceSheet } from '@/components/sheets';
-import { list } from '@/lib/format';
-import type { Entry, Job, Shared, Upkeep } from '@/types';
+import { day, list } from '@/lib/format';
+import type { Entry, Job, Shared, Thing, Upkeep } from '@/types';
 
 export default function Home({
     rooms,
     upkeep,
     jobs,
+    warranties,
     entries,
 }: {
     rooms: Room[];
     upkeep: Upkeep[];
     jobs: Job[];
+    warranties: Thing[];
     entries: Entry[];
 }) {
     const { today, house } = usePage<Shared>().props;
@@ -34,9 +36,17 @@ export default function Home({
                 <div>
                     <NightHouse rooms={rooms} />
                     <div className="mt-1 flex justify-between">
-                        <Link href="/things" className="flex min-h-11 items-center font-semibold text-leaf underline">
-                            Everything in the house
-                        </Link>
+                        <div className="flex flex-wrap gap-x-5 font-semibold text-leaf underline">
+                            <Link href="/things" className="flex min-h-11 items-center">
+                                Everything
+                            </Link>
+                            <Link href="/plans" className="flex min-h-11 items-center">
+                                Plans
+                            </Link>
+                            <Link href="/guests" className="flex min-h-11 items-center">
+                                Guests
+                            </Link>
+                        </div>
                         <Add onClick={() => setAdding('room')}>Add a room</Add>
                     </div>
                 </div>
@@ -54,6 +64,23 @@ export default function Home({
                     {soon.length > 0 && (
                         <Section title="In the next two weeks">
                             <UpkeepList upkeep={soon} />
+                        </Section>
+                    )}
+                    {warranties.length > 0 && (
+                        <Section title="Warranties about to end">
+                            <ul className="divide-y divide-line">
+                                {warranties.map((thing) => (
+                                    <li key={thing.id}>
+                                        <Link href={`/things/${thing.id}`} className="block py-3">
+                                            <span className="font-semibold">{thing.name}</span>
+                                            <span className="block text-base text-quiet">
+                                                Covered until {thing.warranty_until && day(thing.warranty_until)}. Get
+                                                anything wrong with it looked at now.
+                                            </span>
+                                        </Link>
+                                    </li>
+                                ))}
+                            </ul>
                         </Section>
                     )}
                     <Section title="Jobs" action={<Add onClick={() => setAdding('job')}>Add a job</Add>}>

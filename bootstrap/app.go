@@ -12,6 +12,7 @@ import (
 
 	"honeydew/commands"
 	"honeydew/database/migrations"
+	"honeydew/mails"
 	"honeydew/middleware"
 	"honeydew/models"
 	"honeydew/resources"
@@ -25,6 +26,7 @@ func Options() laravel.Options {
 		},
 		Routes: laravel.Routes{
 			Web:    routes.Web,
+			Bare:   routes.Bare,
 			Health: "/up",
 		},
 		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
@@ -40,7 +42,18 @@ func Options() laravel.Options {
 		Drivers:    []db.Driver{sqlite.Driver},
 		Migrations: migrations.All,
 		Commands:   commands.All,
-		Packages:   []laravel.Package{trustedProxies{}},
+		Schedule:   commands.Schedule,
+		Register: func(app *laravel.Registrar) error {
+			app.Mailer("smtp", mails.SMTP{
+				Host:     app.Env().String("MAIL_HOST", ""),
+				Port:     app.Env().String("MAIL_PORT", "587"),
+				Username: app.Env().String("MAIL_USERNAME", ""),
+				Password: app.Env().String("MAIL_PASSWORD", ""),
+			})
+
+			return nil
+		},
+		Packages: []laravel.Package{trustedProxies{}},
 	}
 }
 

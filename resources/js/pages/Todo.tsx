@@ -10,6 +10,8 @@ import type { Job, Shared, Upkeep } from '@/types';
 export default function Todo({ upkeep, jobs }: { upkeep: Upkeep[]; jobs: Job[] }) {
     const { today } = usePage<Shared>().props;
     const [adding, setAdding] = useState<'job' | 'upkeep' | null>(null);
+    const [tag, setTag] = useState('');
+    const tags = [...new Set(jobs.flatMap((job) => job.tags))].sort();
     const now = upkeep.filter((item) => item.due_on <= today);
     const later = upkeep.filter((item) => item.due_on > today);
 
@@ -22,8 +24,23 @@ export default function Todo({ upkeep, jobs }: { upkeep: Upkeep[]; jobs: Job[] }
             <div className="grid gap-x-12 lg:grid-cols-2">
                 <div>
                     {jobs.length === 0 && <Empty>No jobs open. Add one for anything that isn't regular upkeep.</Empty>}
+                    {tags.length > 0 && (
+                        <div className="mt-4 flex flex-wrap gap-2">
+                            {['', ...tags].map((name) => (
+                                <button
+                                    key={name}
+                                    type="button"
+                                    aria-pressed={tag === name}
+                                    onClick={() => setTag(name)}
+                                    className={`min-h-11 rounded-md px-3 ${tag === name ? 'bg-melon font-bold' : 'text-quiet'}`}
+                                >
+                                    {name || 'All jobs'}
+                                </button>
+                            ))}
+                        </div>
+                    )}
                     {(['doing', 'todo', 'waiting'] as const).map((stage) => {
-                        const at = jobs.filter((job) => job.stage === stage);
+                        const at = jobs.filter((job) => job.stage === stage && (!tag || job.tags.includes(tag)));
 
                         return (
                             at.length > 0 && (

@@ -8,6 +8,13 @@ services:
             # The address you open Honeydew at. It answers only requests for this host.
             APP_URL: ${APP_URL:-http://localhost:8000}
             TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+            # Set MAIL_MAILER to smtp, and these, to send reminders and password resets by email.
+            MAIL_MAILER: ${MAIL_MAILER:-log}
+            MAIL_HOST: ${MAIL_HOST:-}
+            MAIL_PORT: ${MAIL_PORT:-587}
+            MAIL_USERNAME: ${MAIL_USERNAME:-}
+            MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+            MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-}
         volumes:
             - honeydew:/app/storage/app
 

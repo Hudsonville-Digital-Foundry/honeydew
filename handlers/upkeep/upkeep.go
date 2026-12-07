@@ -11,14 +11,16 @@ import (
 )
 
 type Form struct {
-	Name    string    `json:"name"`
-	How     *string   `json:"how"`
-	ThingID *int64    `json:"thing_id"`
-	PlaceID *int64    `json:"place_id"`
-	Every   int64     `json:"every"`
-	Unit    string    `json:"unit"`
-	Month   *int64    `json:"month"`
-	DueOn   date.Date `json:"due_on"`
+	Name      string    `json:"name"`
+	How       *string   `json:"how"`
+	ThingID   *int64    `json:"thing_id"`
+	PlaceID   *int64    `json:"place_id"`
+	Every     int64     `json:"every"`
+	Unit      string    `json:"unit"`
+	Month     *int64    `json:"month"`
+	FromMonth *int64    `json:"from_month"`
+	ToMonth   *int64    `json:"to_month"`
+	DueOn     date.Date `json:"due_on"`
 }
 
 func (f *Form) Rules() validation.Rules {
@@ -28,16 +30,23 @@ func (f *Form) Rules() validation.Rules {
 		rule.Field(&f.Every, rule.Required, rule.Between(1, 365)),
 		rule.Field(&f.Unit, rule.Required, rule.In(models.Units...)),
 		rule.Field(&f.Month, rule.Between(1, 12)),
+		rule.Field(&f.FromMonth, rule.Between(1, 12)),
+		rule.Field(&f.ToMonth, rule.Between(1, 12)),
 		rule.Field(&f.DueOn, rule.Required),
 	)
 }
 
-func (f *Form) fill(upkeep *models.Upkeep) {
+func (f *Form) Fill(upkeep *models.Upkeep) {
 	upkeep.Name, upkeep.How = f.Name, f.How
 	upkeep.ThingID, upkeep.PlaceID = f.ThingID, f.PlaceID
 	upkeep.Every, upkeep.Unit, upkeep.Month, upkeep.DueOn = f.Every, f.Unit, f.Month, f.DueOn
+	// Half a season is no season...
+	upkeep.FromMonth, upkeep.ToMonth = nil, nil
+	if f.FromMonth != nil && f.ToMonth != nil {
+		upkeep.FromMonth, upkeep.ToMonth = f.FromMonth, f.ToMonth
+	}
 	if upkeep.Month != nil {
-		upkeep.Unit = "years"
+		upkeep.Unit, upkeep.FromMonth, upkeep.ToMonth = "years", nil, nil
 	}
 }
 
@@ -80,7 +89,7 @@ func save(r *web.Request, upkeep *models.Upkeep, write func() error) *web.Respon
 		return web.Invalid(field, "Pick something in this house.")
 	}
 
-	form.fill(upkeep)
+	form.Fill(upkeep)
 	if err := write(); err != nil {
 		return web.Fail(err)
 	}

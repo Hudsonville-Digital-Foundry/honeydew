@@ -94,7 +94,7 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	owner := models.User{Name: form.Name, Email: form.Email, Password: password, Owner: true}
+	owner := models.User{Name: form.Name, Email: form.Email, Password: password, Owner: true, Remind: "daily"}
 	if err := model.Create(r, &owner); err != nil {
 		return web.Fail(err)
 	}

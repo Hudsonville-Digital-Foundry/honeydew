@@ -5,8 +5,9 @@ A self-hosted record of a house, built with Laravel for Go, Inertia, React, Type
 ## The idea
 
 - **The house owns everything.** Every record has a `house_id`, so a house can be exported, handed over, or deleted whole. Look records up with `models.Mine[T](r)`, never `model.Query[T]()`, so another house's record is a 404. Check IDs from forms with `models.Links`.
-- **Few nouns.** Places, things, upkeep, jobs, entries, papers, people. Before adding a table for a new kind of thing (a breaker panel, a plant), try a `Thing` with facts.
+- **Few nouns.** Places, things, upkeep, jobs, entries, papers, people, plans. Before adding a table for a new kind of thing (a breaker panel, a plant), try a `Thing` with facts.
 - **History outlives its subject.** Deleting a thing, a person or a member leaves the timeline intact. Finishing work always writes an entry, through `actions`.
+- **Guests see what's spelled out.** `handlers/guests` lists every field a guest gets, so a new column never reaches them by accident. Never pass a guest a whole record.
 - **A light means something is due.** Yellow (`--lamp`) is used for nothing else.
 
 ## Layout
@@ -14,7 +15,9 @@ A self-hosted record of a house, built with Laravel for Go, Inertia, React, Type
 - `models/`: the records and their rules. `models/upkeep.go` decides when something is next due.
 - `actions/`: operations shared by handlers.
 - `handlers/`: one package per resource, with the standard CRUD actions.
-- `starter/`: the rooms, things and upkeep suggested for a new house.
+- `starter/`: the rooms, things, plants and upkeep to pick from.
+- `notify/`: reminders, by push and email.
+- `mcp/`: the MCP server. Its tools go through the same forms and rules as the pages, and none of them delete.
 - `housefile/`: the export format and its import. Raise `Format` if older code couldn't read the new one. Treat an imported file as hostile.
 - `resources/js/components/sheets.tsx`: every form. `lists.tsx`: every list.
 

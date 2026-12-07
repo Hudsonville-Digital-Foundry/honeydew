@@ -14,4 +14,26 @@ fi
 [ "$#" -gt 0 ] && exec honeydew "$@"
 
 honeydew migrate --force
-exec honeydew
+
+# The scheduler sends reminders. It's started again if it stops, and stops with the server.
+(
+    trap 'kill "$child" 2>/dev/null; exit 0' TERM
+    while :; do
+        honeydew schedule:work > /dev/null &
+        child=$!
+        wait "$child" || true
+        sleep 5
+    done
+) &
+scheduler=$!
+
+honeydew &
+server=$!
+trap 'kill -TERM "$server" "$scheduler" 2>/dev/null' TERM INT
+set +e
+wait "$server"
+status=$?
+# The first wait ends when the signal arrives; the second lets the server finish its requests...
+wait "$server" 2>/dev/null
+kill -TERM "$scheduler" 2>/dev/null
+exit "$status"

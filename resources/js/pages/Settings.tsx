@@ -1,6 +1,6 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
-import { Button, DeleteButton, Text, useRecord } from '@/components/form';
+import { Button, CopyBox, DeleteButton, Select, Text, Tick, useRecord } from '@/components/form';
 import Layout from '@/components/layout';
 import { ImportHouse } from '@/components/import';
 import { Section } from '@/components/lists';
@@ -10,9 +10,29 @@ interface Props {
     members: { id: number; name: string; email: string; owner: boolean }[];
     invitations: { id: number; name: string }[];
     calendar_url: string;
+    status_url: string;
+    mcp_url: string;
+    connections: { id: number; name: string }[];
+    reminders: Reminders;
 }
 
-export default function Settings({ members, invitations, calendar_url }: Props) {
+interface Reminders {
+    remind: string;
+    remind_by_email: boolean;
+    can_email: boolean;
+    push_key: string;
+    phones: number;
+}
+
+export default function Settings({
+    members,
+    invitations,
+    calendar_url,
+    status_url,
+    mcp_url,
+    connections,
+    reminders,
+}: Props) {
     const { props, flash } = usePage<Shared>();
     const { user, house } = props;
 
@@ -23,6 +43,11 @@ export default function Settings({ members, invitations, calendar_url }: Props) 
 
                 <Section title="This house">
                     <HouseForm key={house.id} />
+                </Section>
+
+                <Section title="Reminders">
+                    <RemindersForm reminders={reminders} />
+                    <Phone reminders={reminders} />
                 </Section>
 
                 <Section title="Reminders in your calendar">
@@ -38,6 +63,50 @@ export default function Settings({ members, invitations, calendar_url }: Props) 
                         >
                             Make a new address
                         </Button>
+                    </Body>
+                </Section>
+
+                <Section title="Claude">
+                    <Body>
+                        <p>
+                            Add this address as a custom connector in Claude, then walk around the house and tell it
+                            what you see. It works as you, and it can't delete anything. claude.ai can only reach
+                            Honeydew at a public https address.
+                        </p>
+                        <CopyBox text={mcp_url} />
+                        {connections.length > 0 && (
+                            <ul className="divide-y divide-line">
+                                {connections.map((connection) => (
+                                    <li
+                                        key={connection.id}
+                                        className="flex min-h-14 items-center justify-between gap-3"
+                                    >
+                                        <span className="min-w-0 truncate font-semibold">{connection.name}</span>
+                                        <DeleteButton
+                                            url={`/settings/connections/${connection.id}`}
+                                            what="this connection"
+                                        />
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                        <NewToken />
+                        {typeof flash.token === 'string' && (
+                            <>
+                                <p>Copy this now. It won't be shown again.</p>
+                                <CopyBox text={flash.token} />
+                            </>
+                        )}
+                    </Body>
+                </Section>
+
+                <Section title="Home Assistant">
+                    <Body>
+                        <p>
+                            This address says how many lights are on and why, as JSON for a REST sensor. It changes
+                            along with the calendar address.
+                        </p>
+                        <CopyBox text={status_url} />
                     </Body>
                 </Section>
 
@@ -241,14 +310,129 @@ function Password() {
     );
 }
 
-function CopyBox({ text }: { text: string }) {
+function RemindersForm({ reminders }: { reminders: Reminders }) {
+    const form = useRecord({ remind: reminders.remind, remind_by_email: reminders.remind_by_email });
+
     return (
-        <input
-            readOnly
-            aria-label="Address to copy"
-            className="field"
-            value={text}
-            onFocus={(event) => event.target.select()}
-        />
+        <form
+            className="space-y-4 pt-4"
+            onSubmit={(event) => {
+                event.preventDefault();
+                form.send('put', '/settings/reminders');
+            }}
+        >
+            <Select
+                form={form}
+                name="remind"
+                label="Tell me"
+                options={{
+                    daily: 'In the morning, when something new is due',
+                    weekly: "On Saturdays, with the week's list",
+                    never: 'Never',
+                }}
+            />
+            {reminders.can_email ? (
+                <Tick
+                    label="Send it by email too"
+                    on={form.values.remind_by_email === true}
+                    toggle={() => form.set('remind_by_email', !form.values.remind_by_email)}
+                />
+            ) : (
+                <p className="text-quiet">Email isn't set up on this server. The README says how.</p>
+            )}
+            <Button type="submit" look="plain" disabled={form.saving}>
+                Save
+            </Button>
+        </form>
+    );
+}
+
+/** Turns on notifications for the phone or browser this is open on. */
+function Phone({ reminders }: { reminders: Reminders }) {
+    const [problem, setProblem] = useState('');
+    const [busy, setBusy] = useState(false);
+    const works = 'serviceWorker' in navigator && 'PushManager' in window;
+
+    const turnOn = async () => {
+        setBusy(true);
+        setProblem('');
+        try {
+            if ((await Notification.requestPermission()) !== 'granted') {
+                setProblem("Notifications are blocked for this site in your browser's settings.");
+                return;
+            }
+            await navigator.serviceWorker.register('/sw.js');
+            const worker = await navigator.serviceWorker.ready;
+            const phone = await worker.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: reminders.push_key,
+            });
+            const keys = phone.toJSON().keys ?? {};
+            router.post(
+                '/settings/phones',
+                { endpoint: phone.endpoint, p256dh: keys.p256dh ?? '', auth: keys.auth ?? '' },
+                { preserveScroll: true, onError: (errors) => setProblem(Object.values(errors)[0] ?? '') },
+            );
+        } catch {
+            setProblem("This browser couldn't turn on notifications.");
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    return (
+        <div className="space-y-3 pt-6">
+            {works ? (
+                <Button look="plain" disabled={busy} onClick={() => void turnOn()}>
+                    Turn on notifications here
+                </Button>
+            ) : (
+                <p className="text-quiet">
+                    Notifications need an https address. On an iPhone, also add Honeydew to your home screen and open it
+                    from there.
+                </p>
+            )}
+            {problem && (
+                <p role="alert" className="text-alarm">
+                    {problem}
+                </p>
+            )}
+            {reminders.phones > 0 && (
+                <p>
+                    On for {reminders.phones === 1 ? '1 phone or browser' : `${reminders.phones} phones and browsers`}.{' '}
+                    <button
+                        type="button"
+                        className="min-h-11 font-semibold text-leaf underline"
+                        onClick={() => router.delete('/settings/phones', { preserveScroll: true })}
+                    >
+                        Turn them all off
+                    </button>
+                </p>
+            )}
+        </div>
+    );
+}
+
+function NewToken() {
+    const form = useRecord({ name: '' });
+
+    return (
+        <form
+            className="space-y-3"
+            onSubmit={(event) => {
+                event.preventDefault();
+                form.send('post', '/settings/connections', () => form.set('name', ''));
+            }}
+        >
+            <Text
+                form={form}
+                name="name"
+                label="New token's name"
+                hint="For apps that take a header, such as Claude Code. Name it after where you'll use it."
+            />
+            <Button type="submit" look="plain" disabled={form.saving}>
+                Make a token
+            </Button>
+        </form>
     );
 }
