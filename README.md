@@ -76,7 +76,15 @@ rest:
 
 ### Backups
 
-Everything is in the `honeydew` volume: one SQLite database, the uploaded files, and the app key. Stop the container before copying the volume, so the database is complete. Keep the volume on a local disk, because SQLite's locking doesn't work over NFS or SMB.
+Everything is in the `honeydew` volume: the SQLite database, the uploaded files in `papers`, and the app key in `.app_key`. Keep the volume on a local disk, because SQLite's locking doesn't work over NFS or SMB.
+
+To back up while Honeydew runs, write a complete copy of the database first, then copy the volume:
+
+```shell
+docker compose exec honeydew entrypoint backup storage/app/backup.sqlite
+```
+
+To restore, put `papers` and `.app_key` back in an empty volume, with `backup.sqlite` renamed to `honeydew.sqlite`.
 
 ### A forgotten password
 
