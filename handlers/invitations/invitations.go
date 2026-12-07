@@ -103,7 +103,7 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	user := models.User{Name: form.Name, Email: form.Email, Password: password}
+	user := models.User{Name: form.Name, Email: form.Email, Password: password, Remind: "daily"}
 	err = db.Transaction(r, func(ctx context.Context) error {
 		// The row count makes the link work once even if it's submitted twice at the same time...
 		deleted, err := model.Query[models.Invitation]().WhereEq("id", invitation.ID).Delete(ctx)

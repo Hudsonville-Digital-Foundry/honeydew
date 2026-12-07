@@ -8,6 +8,7 @@ import (
 
 func TestNextAfter(t *testing.T) {
 	november := int64(11)
+	april, october := int64(4), int64(10)
 	tests := []struct {
 		name   string
 		upkeep Upkeep
@@ -19,6 +20,11 @@ func TestNextAfter(t *testing.T) {
 		{"on time", Upkeep{Every: 1, Unit: "years", Month: &november}, "2026-11-08", "2027-11-01"},
 		{"a little early", Upkeep{Every: 1, Unit: "years", Month: &november}, "2026-10-25", "2027-11-01"},
 		{"late, into the new year", Upkeep{Every: 1, Unit: "years", Month: &november}, "2027-01-10", "2027-11-01"},
+		{"in season", Upkeep{Every: 1, Unit: "weeks", FromMonth: &april, ToMonth: &october}, "2026-06-01", "2026-06-08"},
+		{"past the season", Upkeep{Every: 1, Unit: "weeks", FromMonth: &april, ToMonth: &october}, "2026-10-28", "2027-04-01"},
+		{"before the season", Upkeep{Every: 1, Unit: "weeks", FromMonth: &april, ToMonth: &october}, "2027-01-05", "2027-04-01"},
+		{"a winter season", Upkeep{Every: 1, Unit: "months", FromMonth: &october, ToMonth: &april}, "2026-12-15", "2027-01-15"},
+		{"past a winter season", Upkeep{Every: 1, Unit: "months", FromMonth: &october, ToMonth: &april}, "2027-04-20", "2027-10-01"},
 		{"every other year", Upkeep{Every: 2, Unit: "years", Month: &november}, "2026-11-08", "2028-11-01"},
 	}
 

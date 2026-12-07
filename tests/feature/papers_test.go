@@ -61,6 +61,9 @@ func TestAHouseMovesToAnotherHoneydew(t *testing.T) {
 		HouseID: house.ID, Kind: "note", Title: "Installed", HappenedOn: tests.Date(t, "2020-05-01"),
 		ThingID: &heater.ID, JobID: &job.ID, PersonID: &plumber.ID, CostCents: new(int64(123456)), RecordedBy: &seller.Name,
 	}))
+	plan := models.Plan{HouseID: house.ID, Name: "Closet", PlaceID: &room.ID, JobID: &job.ID}
+	plan.Items.V = models.RectangleRoom(60, 30)
+	tests.Must(t, model.Create(ctx, &plan))
 	for _, kind := range []string{"manual", "receipt"} {
 		from.ActingAs(seller).Upload("/papers", url.Values{"kind": {kind}, "thing_id": {fmt.Sprint(heater.ID)}},
 			webtest.File{Field: "files[]", Name: kind + ".pdf", Content: []byte("%PDF-1.4\n" + kind)})
@@ -94,6 +97,11 @@ func TestAHouseMovesToAnotherHoneydew(t *testing.T) {
 	tests.Must(t, err)
 	if len(moved.Steps) != 1 || moved.UserID != nil || *entry.JobID != moved.ID {
 		t.Errorf("the job arrived as %+v", moved)
+	}
+	drawn, err := model.Query[models.Plan]().First(to.Context())
+	tests.Must(t, err)
+	if len(drawn.Items.V) != 4 || *drawn.JobID != moved.ID {
+		t.Errorf("the plan arrived as %+v", drawn)
 	}
 	papers, err := model.Query[models.Paper]().OrderBy("id").Get(to.Context())
 	tests.Must(t, err)

@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/web"
 
 	"honeydew/models"
+	"honeydew/starter"
 )
 
 type sharedUser struct {
@@ -29,6 +30,13 @@ type choices struct {
 	People  []choice `json:"people"`
 	Members []choice `json:"members"`
 	Houses  []choice `json:"houses"`
+	// Catalog is the names of what can be added with its upkeep, by group.
+	Catalog []shelf `json:"catalog"`
+}
+
+type shelf struct {
+	Name  string   `json:"name"`
+	Items []string `json:"items"`
 }
 
 func share(r *web.Request) (inertia.Props, error) {
@@ -53,6 +61,14 @@ func share(r *web.Request) (inertia.Props, error) {
 
 func loadChoices(ctx context.Context) (choices, error) {
 	list := choices{Places: []choice{}, Things: []choice{}, People: []choice{}, Members: []choice{}, Houses: []choice{}}
+
+	for _, group := range starter.Catalog() {
+		items := shelf{Name: group.Name}
+		for _, thing := range group.Things {
+			items.Items = append(items.Items, thing.Name)
+		}
+		list.Catalog = append(list.Catalog, items)
+	}
 
 	places, err := models.Places(ctx)
 	if err != nil {

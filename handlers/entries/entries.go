@@ -2,6 +2,8 @@
 package entries
 
 import (
+	"context"
+
 	"go.laravel.com/date"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
@@ -33,7 +35,7 @@ func (f *Form) Rules() validation.Rules {
 	)
 }
 
-func (f *Form) fill(entry *models.Entry) {
+func (f *Form) Fill(entry *models.Entry) {
 	entry.HappenedOn, entry.Title, entry.Body, entry.CostCents = f.HappenedOn, f.Title, f.Body, f.CostCents
 	entry.ThingID, entry.PlaceID, entry.JobID, entry.PersonID = f.ThingID, f.PlaceID, f.JobID, f.PersonID
 }
@@ -54,17 +56,24 @@ func Store(r *web.Request) *web.Response {
 		return failed
 	}
 
-	entry := models.Entry{HouseID: models.CurrentHouse(r).ID, Kind: models.EntryNote, RecordedBy: &models.CurrentUser(r).Name}
-	if form.JobID != nil {
-		entry.Kind = models.EntryCost
-	}
-	form.fill(&entry)
+	entry := New(r, &form)
 	if err := model.Create(r, &entry); err != nil {
 		return web.Fail(err)
 	}
 	inertia.Flash(r, "toast", "Added to the timeline")
 
 	return web.Back()
+}
+
+// New is an entry from a filled-in form, recorded by the current member.
+func New(ctx context.Context, form *Form) models.Entry {
+	entry := models.Entry{HouseID: models.CurrentHouse(ctx).ID, Kind: models.EntryNote, RecordedBy: &models.CurrentUser(ctx).Name}
+	if form.JobID != nil {
+		entry.Kind = models.EntryCost
+	}
+	form.Fill(&entry)
+
+	return entry
 }
 
 func Update(r *web.Request) *web.Response {
@@ -77,7 +86,7 @@ func Update(r *web.Request) *web.Response {
 		return failed
 	}
 
-	form.fill(&entry)
+	form.Fill(&entry)
 	if err := model.Save(r, &entry); err != nil {
 		return web.Fail(err)
 	}

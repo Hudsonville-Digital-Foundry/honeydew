@@ -1,6 +1,7 @@
 package search
 
 import (
+	"context"
 	"strconv"
 	"strings"
 
@@ -15,9 +16,9 @@ type query struct {
 	Q string `json:"q"`
 }
 
-// result is one match. Answer is the fact that matched, so "filter size" shows 16x25x4 right in
+// Result is one match. Answer is the fact that matched, so "filter size" shows 16x25x4 right in
 // the results.
-type result struct {
+type Result struct {
 	Kind   string `json:"kind"`
 	Name   string `json:"name"`
 	Answer string `json:"answer"`
@@ -29,21 +30,24 @@ func Index(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	words := strings.Fields(strings.ToLower(input.Q))
-	results := []result{}
-	if len(words) > 0 {
-		if results, err = find(r, words[:min(len(words), 8)]); err != nil {
-			return web.Fail(err)
-		}
+	results, err := Find(r, input.Q)
+	if err != nil {
+		return web.Fail(err)
 	}
 
 	return inertia.Render("Search", inertia.Props{"q": input.Q, "results": results})
 }
 
-func find(r *web.Request, words []string) ([]result, error) {
-	results := []result{}
+// Find is everything in the current house that matches all the words.
+func Find(ctx context.Context, text string) ([]Result, error) {
+	results := []Result{}
+	words := strings.Fields(strings.ToLower(text))
+	if len(words) == 0 {
+		return results, nil
+	}
+	words = words[:min(len(words), 8)]
 
-	things, err := matching(models.Mine[models.Thing](r), words, "name", "maker", "model", "serial", "facts", "notes").OrderBy("name").Limit(30).Get(r)
+	things, err := matching(models.Mine[models.Thing](ctx), words, "name", "maker", "model", "serial", "facts", "notes").OrderBy("name").Limit(30).Get(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -54,51 +58,51 @@ func find(r *web.Request, words []string) ([]result, error) {
 				facts = append(facts, models.Fact{Label: label, Value: *value})
 			}
 		}
-		results = append(results, result{"thing", thing.Name, answer(facts, words), urlFor("/things/", thing.ID)})
+		results = append(results, Result{"thing", thing.Name, answer(facts, words), urlFor("/things/", thing.ID)})
 	}
 
-	places, err := matching(models.Mine[models.Place](r), words, "name", "facts", "notes").OrderBy("position").Limit(30).Get(r)
+	places, err := matching(models.Mine[models.Place](ctx), words, "name", "facts", "notes").OrderBy("position").Limit(30).Get(ctx)
 	if err != nil {
 		return nil, err
 	}
 	for _, place := range places {
-		results = append(results, result{"room", place.Name, answer(place.Facts.V, words), urlFor("/rooms/", place.ID)})
+		results = append(results, Result{"room", place.Name, answer(place.Facts.V, words), urlFor("/rooms/", place.ID)})
 	}
 
-	people, err := matching(models.Mine[models.Person](r), words, "name", "trade", "company", "phone", "notes").OrderBy("name").Limit(30).Get(r)
+	people, err := matching(models.Mine[models.Person](ctx), words, "name", "trade", "company", "phone", "notes").OrderBy("name").Limit(30).Get(ctx)
 	if err != nil {
 		return nil, err
 	}
 	for _, person := range people {
-		found := result{Kind: "person", Name: person.Name, URL: urlFor("/people/", person.ID)}
+		found := Result{Kind: "person", Name: person.Name, URL: urlFor("/people/", person.ID)}
 		if person.Phone != nil {
 			found.Answer = *person.Phone
 		}
 		results = append(results, found)
 	}
 
-	jobs, err := matching(models.Mine[models.Job](r), words, "name", "notes").Latest("id").Limit(30).Get(r)
+	jobs, err := matching(models.Mine[models.Job](ctx), words, "name", "notes").Latest("id").Limit(30).Get(ctx)
 	if err != nil {
 		return nil, err
 	}
 	for _, job := range jobs {
-		results = append(results, result{Kind: "job", Name: job.Name, URL: urlFor("/jobs/", job.ID)})
+		results = append(results, Result{Kind: "job", Name: job.Name, URL: urlFor("/jobs/", job.ID)})
 	}
 
-	papers, err := matching(models.Mine[models.Paper](r), words, "name", "kind").Latest("id").Limit(30).Get(r)
+	papers, err := matching(models.Mine[models.Paper](ctx), words, "name", "kind").Latest("id").Limit(30).Get(ctx)
 	if err != nil {
 		return nil, err
 	}
 	for _, paper := range papers {
-		results = append(results, result{Kind: "paper", Name: paper.Name, URL: urlFor("/papers/", paper.ID)})
+		results = append(results, Result{Kind: "paper", Name: paper.Name, URL: urlFor("/papers/", paper.ID)})
 	}
 
-	entries, err := matching(models.Mine[models.Entry](r), words, "title", "body").Latest("happened_on").Limit(30).Get(r)
+	entries, err := matching(models.Mine[models.Entry](ctx), words, "title", "body").Latest("happened_on").Limit(30).Get(ctx)
 	if err != nil {
 		return nil, err
 	}
 	for _, entry := range entries {
-		results = append(results, result{"entry", entry.Title, entry.HappenedOn.Format("January 2, 2006"), urlFor("/timeline#entry-", entry.ID)})
+		results = append(results, Result{"entry", entry.Title, entry.HappenedOn.Format("January 2, 2006"), urlFor("/timeline#entry-", entry.ID)})
 	}
 
 	return results, nil

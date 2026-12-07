@@ -11,7 +11,11 @@ The home screen is your house in cross-section, drawn from your own rooms. A lig
 - **Jobs** with an end, from a dripping faucet to finishing the attic, with steps, a budget and costs.
 - **A timeline** of everything that's happened, written as you mark things done.
 - **Papers and people.** Manuals, receipts, photos, and who to call.
-- **A calendar feed**, so reminders come from the calendar you already use.
+- **Plans.** Draw a room to scale as a blueprint, over a scan or photo if you have one, and see what fits.
+- **Guests.** A link for a house sitter, a tenant or a buyer. They see the rooms you pick and can report a problem, which becomes a job.
+- **Labels** with a QR code to stick on the furnace, and a printable breaker directory.
+- **Reminders** by phone notification or email, or through a calendar feed.
+- **Claude.** An MCP server, so you can walk around the house and tell Claude what you see, or describe a room and have it draw the plan.
 - **A house file.** Download the whole record as one zip. The next owner imports it into their own Honeydew, or opens `index.html` inside it and reads it in a browser. Costs and people can be left out.
 
 One install is one household, with as many houses as you like.
@@ -28,6 +32,47 @@ docker compose logs honeydew
 Open the address. The setup page asks for a code, which appears in the log once you've opened the page.
 
 Behind a reverse proxy that handles HTTPS, set `APP_URL` to the https address and `TRUSTED_PROXIES` to the proxy's address or network, such as `172.16.0.0/12`.
+
+### Email
+
+Reminders and password resets can go out by email. Set these in a `.env` file next to `compose.yml`:
+
+```ini
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.example.com
+MAIL_PORT=587
+MAIL_USERNAME=you@example.com
+MAIL_PASSWORD=an-app-password
+MAIL_FROM_ADDRESS=you@example.com
+```
+
+### Phone notifications
+
+These need an https address. On an iPhone, add Honeydew to your home screen and open it from there, then turn notifications on in Settings.
+
+### Claude
+
+Settings has the address to add as a custom connector. claude.ai connects from the internet, so it needs Honeydew at a public https address. Claude Code can connect from inside your network with a token from Settings:
+
+```shell
+claude mcp add --transport http honeydew https://house.example.com/mcp --header "Authorization: Bearer <token>"
+```
+
+If your public address is behind Cloudflare, turn off its AI bot blocking for that address, or it stops Claude before the request arrives.
+
+### Home Assistant
+
+Settings has a JSON address with how many lights are on and why:
+
+```yaml
+rest:
+    - resource: https://house.example.com/calendar/<token>/status.json
+      scan_interval: 900
+      sensor:
+          - name: House lights
+            value_template: '{{ value_json.lights }}'
+            json_attributes: [due, needs, rooms]
+```
 
 ### Backups
 
@@ -50,5 +95,7 @@ go run . key:generate
 go run . migrate
 npm run dev
 ```
+
+Reminders go out from the scheduler, `go run . schedule:work`.
 
 `go test ./...` runs the tests, and `npm run check` lints and typechecks the frontend. `AGENTS.md` has the conventions.

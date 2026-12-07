@@ -23,6 +23,7 @@ type File struct {
 	Upkeep  []models.Upkeep `json:"upkeep"`
 	Jobs    []models.Job    `json:"jobs"`
 	Entries []models.Entry  `json:"entries"`
+	Plans   []models.Plan   `json:"plans"`
 	Papers  []Paper         `json:"papers"`
 }
 
@@ -61,6 +62,9 @@ func Read(ctx context.Context, options Options) (File, error) {
 		return file, err
 	}
 	if file.Entries, err = models.Mine[models.Entry](ctx).OrderByDesc("happened_on").OrderByDesc("id").Get(ctx); err != nil {
+		return file, err
+	}
+	if file.Plans, err = models.Mine[models.Plan](ctx).OrderBy("id").Get(ctx); err != nil {
 		return file, err
 	}
 	papers, err := models.Mine[models.Paper](ctx).OrderBy("id").Get(ctx)

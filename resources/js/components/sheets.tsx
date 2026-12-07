@@ -33,6 +33,60 @@ export function PlaceSheet({ place, onClose }: Closable & { place?: Place }) {
     );
 }
 
+/** Adds a thing: one from the catalog, which brings its upkeep along, or anything else. */
+export function AddThing({ placeId, onClose }: Closable & { placeId?: number }) {
+    const { catalog } = usePage<Shared>().props.choices;
+    const [own, setOwn] = useState(false);
+    const form = useRecord({ pick: '', name: '', place_id: placeId ?? null });
+
+    if (own) return <ThingSheet placeId={placeId} onClose={onClose} />;
+
+    return (
+        <RecordSheet
+            title="Add a thing"
+            form={form}
+            method="post"
+            url="/things/picked"
+            save="Add it with its upkeep"
+            onClose={onClose}
+        >
+            <div>
+                <label htmlFor="pick" className="mb-1 block font-semibold">
+                    What is it?
+                </label>
+                <select
+                    id="pick"
+                    className="field"
+                    value={form.text('pick')}
+                    onChange={(event) =>
+                        event.target.value === 'own' ? setOwn(true) : form.set('pick', event.target.value)
+                    }
+                >
+                    <option value="">Choose one</option>
+                    <option value="own">Something not listed here</option>
+                    {catalog.map((group) => (
+                        <optgroup key={group.name} label={group.name}>
+                            {group.items.map((item) => (
+                                <option key={item}>{item}</option>
+                            ))}
+                        </optgroup>
+                    ))}
+                </select>
+                {form.errors.pick && (
+                    <p role="alert" className="mt-1 text-alarm">
+                        {form.errors.pick}
+                    </p>
+                )}
+            </div>
+            <Text form={form} name="name" label="What you call it" hint="Leave it blank to use the name above." />
+            <Pick form={form} name="place_id" label="Room" from="places" none="Whole house" />
+            <button type="button" className="min-h-11 font-semibold text-leaf underline" onClick={() => setOwn(true)}>
+                Add something else instead
+            </button>
+        </RecordSheet>
+    );
+}
+
 export function ThingSheet({ thing, placeId, onClose }: Closable & { thing?: Thing; placeId?: number }) {
     const form = useRecord({
         name: thing?.name ?? '',
@@ -58,7 +112,10 @@ export function ThingSheet({ thing, placeId, onClose }: Closable & { thing?: Thi
         >
             <Text form={form} name="name" label="Name" />
             <Pick form={form} name="place_id" label="Room" from="places" none="Whole house" />
-            <Facts form={form} hint="Filter size, bulb type, where its shutoff is." />
+            <Facts
+                form={form}
+                hint="Filter size, bulb type, where its shutoff is. For a breaker panel, one line per breaker."
+            />
             <Text form={form} name="maker" label="Maker" />
             <Text form={form} name="model" label="Model" />
             <Text form={form} name="serial" label="Serial number" />
@@ -95,6 +152,8 @@ export function UpkeepSheet({
         every: String(upkeep?.every ?? 3),
         unit: upkeep?.unit ?? 'months',
         month: String(upkeep?.month ?? ''),
+        from_month: String(upkeep?.from_month ?? ''),
+        to_month: String(upkeep?.to_month ?? ''),
         due_on: upkeep?.due_on ?? today,
     });
 
@@ -122,11 +181,14 @@ export function UpkeepSheet({
                 name="month"
                 label="Tied to a month"
                 hint="For seasonal work, like gutters in November. It then repeats in years."
-                options={{
-                    '': 'No',
-                    ...Object.fromEntries(months.map((name, index) => [index + 1, name])),
-                }}
+                options={monthOptions('No')}
             />
+            {!form.values.month && (
+                <div className="grid grid-cols-2 gap-5">
+                    <Select form={form} name="from_month" label="Only from" options={monthOptions('Any month')} />
+                    <Select form={form} name="to_month" label="Until the end of" options={monthOptions('Any month')} />
+                </div>
+            )}
             <Text form={form} name="due_on" label="Next due" type="date" />
             <Pick form={form} name="thing_id" label="Thing" from="things" />
             <Pick form={form} name="place_id" label="Room" from="places" none="Wherever the thing is" />
@@ -134,6 +196,11 @@ export function UpkeepSheet({
         </RecordSheet>
     );
 }
+
+const monthOptions = (none: string) => ({
+    '': none,
+    ...Object.fromEntries(months.map((name, index) => [index + 1, name])),
+});
 
 /** What an upkeep is and how to do it, with the ways to deal with it. */
 export function UpkeepDetail({ upkeep, onClose }: Closable & { upkeep: Upkeep }) {
@@ -223,6 +290,7 @@ export function JobSheet({
         budget_cents: dollars(job?.budget_cents ?? null),
         thing_id: job ? job.thing_id : (thingId ?? null),
         place_id: job ? job.place_id : (placeId ?? null),
+        tags: job?.tags.join(', ') ?? '',
         person_id: job?.person_id ?? null,
         user_id: job?.user_id ?? null,
     });
@@ -249,6 +317,7 @@ export function JobSheet({
             </div>
             <Pick form={form} name="user_id" label="Whose job" from="members" none="Anyone" />
             <Pick form={form} name="person_id" label="Who we're hiring" from="people" none="Nobody" />
+            <Text form={form} name="tags" label="Tags" hint="Separated by commas, such as weekend, needs a ladder." />
             <Area form={form} name="notes" label="Notes" />
         </RecordSheet>
     );
@@ -416,5 +485,21 @@ export function UploadSheet({ links = {}, onClose }: Closable & { links?: PaperL
                 </Button>
             </form>
         </Sheet>
+    );
+}
+
+export function PlanSheet({ placeId, jobId, onClose }: Closable & { placeId?: number; jobId?: number }) {
+    const form = useRecord({ name: '', width: '12', length: '10', place_id: placeId ?? null, job_id: jobId ?? null });
+
+    return (
+        <RecordSheet title="Draw a plan" form={form} method="post" url="/plans" save="Start drawing" onClose={onClose}>
+            <Text form={form} name="name" label="Name" />
+            <div className="grid grid-cols-2 gap-5">
+                <Text form={form} name="width" label="Width in feet" inputMode="decimal" />
+                <Text form={form} name="length" label="Length in feet" inputMode="decimal" />
+            </div>
+            <p className="text-quiet">Measure inside the walls. You can change the shape once you're drawing.</p>
+            <Pick form={form} name="place_id" label="Room" from="places" />
+        </RecordSheet>
     );
 }

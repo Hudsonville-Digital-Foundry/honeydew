@@ -210,3 +210,47 @@
         }
     }
 }
+
+@layer components {
+    /* Plans are blueprints: pale lines on the same blue as the night sky. */
+    .blueprint {
+        background: var(--night);
+        color: #e9eedd;
+    }
+
+    .blueprint text {
+        fill: currentColor;
+        font-weight: 600;
+        pointer-events: none;
+    }
+
+    .blueprint .ink {
+        stroke: currentColor;
+    }
+
+    .blueprint .box {
+        fill: var(--room);
+        stroke: currentColor;
+    }
+
+    .blueprint .gap {
+        fill: var(--night);
+    }
+
+    .blueprint .grid-line {
+        stroke: #2f4170;
+    }
+
+    .blueprint .handle {
+        fill: var(--night);
+        stroke: #b9d97d;
+    }
+
+    .plan-item {
+        cursor: grab;
+    }
+
+    .plan-item.picked {
+        color: #b9d97d;
+    }
+}

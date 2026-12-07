@@ -15,8 +15,8 @@ import (
 	"honeydew/models"
 )
 
-func New(t testing.TB) *laraveltest.Client {
-	return laraveltest.New(t, bootstrap.Options(),
+func New(t testing.TB, more ...laraveltest.Option) *laraveltest.Client {
+	options := []laraveltest.Option{
 		laraveltest.Env(map[string]string{
 			"APP_ENV":              "testing",
 			"APP_DEBUG":            "true",
@@ -32,7 +32,9 @@ func New(t testing.TB) *laraveltest.Client {
 		}),
 		laraveltest.FakeDisk(models.PapersDisk),
 		laraveltest.RefreshDatabase,
-	)
+	}
+
+	return laraveltest.New(t, bootstrap.Options(), append(options, more...)...)
 }
 
 // Household is an owner with a house, signed in.
@@ -55,7 +57,7 @@ func Member(t testing.TB, c *laraveltest.Client, name string, owner bool) *model
 	t.Helper()
 	password, err := hash.Make(c.Context(), "correct horse")
 	Must(t, err)
-	user := models.User{Name: name, Email: str.Slug(name) + "@home.test", Password: password, Owner: owner}
+	user := models.User{Name: name, Email: str.Slug(name) + "@home.test", Password: password, Owner: owner, Remind: "daily"}
 	Must(t, model.Create(c.Context(), &user))
 
 	return &user

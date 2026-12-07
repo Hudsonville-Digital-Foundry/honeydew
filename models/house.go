@@ -82,6 +82,7 @@ type Links struct {
 	JobID    *int64
 	PersonID *int64
 	EntryID  *int64
+	PaperID  *int64
 }
 
 // Check returns the form field that points at a record outside the current house, or "".
@@ -96,6 +97,7 @@ func (l Links) Check(ctx context.Context) (string, error) {
 		{"job_id", l.JobID, func(id int64) (bool, error) { return Mine[Job](ctx).WhereEq("id", id).Exists(ctx) }},
 		{"person_id", l.PersonID, func(id int64) (bool, error) { return Mine[Person](ctx).WhereEq("id", id).Exists(ctx) }},
 		{"entry_id", l.EntryID, func(id int64) (bool, error) { return Mine[Entry](ctx).WhereEq("id", id).Exists(ctx) }},
+		{"paper_id", l.PaperID, func(id int64) (bool, error) { return Mine[Paper](ctx).WhereEq("id", id).Exists(ctx) }},
 	}
 
 	for _, check := range checks {

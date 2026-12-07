@@ -16,7 +16,9 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"honeydew/mcp"
 	"honeydew/models"
+	"honeydew/notify"
 	"honeydew/starter"
 )
 
@@ -96,7 +98,28 @@ func Edit(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	user := models.CurrentUser(r)
+	key, err := notify.Key(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	phones, err := model.Query[models.PushSubscription]().WhereEq("user_id", user.ID).Count(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	connections, err := mcp.Connections(r, user)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	return inertia.Render("Settings", inertia.Props{
+		"connections": connections, "mcp_url": urls.To(r, "/mcp"),
+		"reminders": map[string]any{
+			"remind": user.Remind, "remind_by_email": user.RemindByEmail, "can_email": notify.CanEmail(r),
+			"push_key": key.Public, "phones": phones,
+		},
+		"status_url":   urls.To(r, "/calendar/"+models.CurrentHouse(r).CalendarToken+"/status.json"),
 		"members":      members,
 		"invitations":  invitations,
 		"calendar_url": urls.To(r, "/calendar/"+models.CurrentHouse(r).CalendarToken+"/house.ics"),

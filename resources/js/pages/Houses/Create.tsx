@@ -1,5 +1,5 @@
 import { usePage } from '@inertiajs/react';
-import { Button, Text, useRecord } from '@/components/form';
+import { Button, Text, Tick, useRecord } from '@/components/form';
 import { Front } from '@/components/front';
 import { ImportHouse } from '@/components/import';
 import { floors } from '@/lib/format';
@@ -108,14 +108,5 @@ export default function Create({ rooms, things }: { rooms: Room[]; things: Thing
                 </section>
             )}
         </Front>
-    );
-}
-
-function Tick({ label, on, toggle }: { label: string; on: boolean; toggle: () => void }) {
-    return (
-        <label className="flex min-h-11 items-center gap-3">
-            <input type="checkbox" className="size-6 accent-leaf" checked={on} onChange={toggle} />
-            {label}
-        </label>
     );
 }

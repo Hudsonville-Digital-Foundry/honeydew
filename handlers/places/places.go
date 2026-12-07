@@ -1,7 +1,8 @@
 package places
 
 import (
-	"go.laravel.com/db"
+	"context"
+
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
@@ -22,9 +23,14 @@ func (f *Form) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.Name, rule.Required, rule.Max(60)),
 		rule.Field(&f.Floor, rule.Required, rule.In(models.Floors...)),
-		rule.Field(&f.Facts, rule.Max(50)),
+		rule.Field(&f.Facts, rule.Max(100)),
 		rule.Field(&f.Notes, rule.Max(10000)),
 	)
+}
+
+func (f *Form) Fill(place *models.Place) {
+	place.Name, place.Floor, place.Notes = f.Name, f.Floor, f.Notes
+	place.Facts.V = models.CleanFacts(f.Facts)
 }
 
 func Store(r *web.Request) *web.Response {
@@ -33,16 +39,10 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	last, err := models.Mine[models.Place](r).Max[*int64](r, "position")
-	if err != nil {
+	place := models.Place{HouseID: models.CurrentHouse(r).ID}
+	form.Fill(&place)
+	if place.Position, err = Last(r); err != nil {
 		return web.Fail(err)
-	}
-	place := models.Place{
-		HouseID: models.CurrentHouse(r).ID, Name: form.Name, Floor: form.Floor, Notes: form.Notes,
-		Facts: db.JSON[[]models.Fact]{V: models.CleanFacts(form.Facts)},
-	}
-	if last != nil {
-		place.Position = *last + 1
 	}
 	if err := model.Create(r, &place); err != nil {
 		return web.Fail(err)
@@ -56,34 +56,50 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	things, err := models.Mine[models.Thing](r).WhereEq("place_id", place.ID).OrderBy("name").Get(r)
+	contents, err := Contents(r, &place)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	upkeep, err := models.Mine[models.Upkeep](r).With("thing").
-		Scope(at[models.Upkeep](place.ID)).OrderBy("due_on").Get(r)
+	return inertia.Render("Places/Show", contents)
+}
+
+// Contents is the place with everything about it.
+func Contents(ctx context.Context, place *models.Place) (inertia.Props, error) {
+	things, err := models.Mine[models.Thing](ctx).WhereEq("place_id", place.ID).OrderBy("name").Get(ctx)
 	if err != nil {
-		return web.Fail(err)
-	}
-	jobs, err := models.Mine[models.Job](r).With("thing").WhereNe("stage", models.StageDone).
-		Scope(at[models.Job](place.ID)).OrderBy("id").Get(r)
-	if err != nil {
-		return web.Fail(err)
-	}
-	entries, err := models.Mine[models.Entry](r).With("thing", "person", "papers").
-		Scope(at[models.Entry](place.ID)).OrderByDesc("happened_on").OrderByDesc("id").Limit(50).Get(r)
-	if err != nil {
-		return web.Fail(err)
-	}
-	papers, err := models.Mine[models.Paper](r).WhereEq("place_id", place.ID).Latest("id").Get(r)
-	if err != nil {
-		return web.Fail(err)
+		return nil, err
 	}
 
-	return inertia.Render("Places/Show", inertia.Props{
+	upkeep, err := models.Mine[models.Upkeep](ctx).With("thing").
+		Scope(at[models.Upkeep](place.ID)).OrderBy("due_on").Get(ctx)
+	if err != nil {
+		return nil, err
+	}
+	jobs, err := models.Mine[models.Job](ctx).With("thing").WhereNe("stage", models.StageDone).
+		Scope(at[models.Job](place.ID)).OrderBy("id").Get(ctx)
+	if err != nil {
+		return nil, err
+	}
+	entries, err := models.Mine[models.Entry](ctx).With("thing", "person", "papers").
+		Scope(at[models.Entry](place.ID)).OrderByDesc("happened_on").OrderByDesc("id").Limit(50).Get(ctx)
+	if err != nil {
+		return nil, err
+	}
+	papers, err := models.Mine[models.Paper](ctx).WhereEq("place_id", place.ID).Latest("id").Get(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	plans, err := models.Mine[models.Plan](ctx).WhereEq("place_id", place.ID).OrderBy("id").Get(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return inertia.Props{
+		"plans": plans,
 		"place": place, "things": things, "upkeep": upkeep, "jobs": jobs, "entries": entries, "papers": papers,
-	})
+	}, nil
 }
 
 func Update(r *web.Request) *web.Response {
@@ -96,8 +112,7 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	place.Name, place.Floor, place.Notes = form.Name, form.Floor, form.Notes
-	place.Facts.V = models.CleanFacts(form.Facts)
+	form.Fill(&place)
 	if err := model.Save(r, &place); err != nil {
 		return web.Fail(err)
 	}
@@ -129,4 +144,14 @@ func at[T any](placeID int64) func(*model.Builder[T]) *model.Builder[T] {
 			})
 		})
 	}
+}
+
+// Last is the position after the house's last place.
+func Last(ctx context.Context) (int64, error) {
+	last, err := models.Mine[models.Place](ctx).Max[*int64](ctx, "position")
+	if err != nil || last == nil {
+		return 0, err
+	}
+
+	return *last + 1, nil
 }

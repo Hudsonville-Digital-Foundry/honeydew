@@ -3,12 +3,22 @@ import { X } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/form';
 import Layout from '@/components/layout';
-import { Add, Empty, EntryList, PapersSection, Section } from '@/components/lists';
+import { Add, Empty, EntryList, PapersSection, PlansSection, Section } from '@/components/lists';
 import { EntrySheet, FinishSheet, JobSheet } from '@/components/sheets';
 import { day, money, stages } from '@/lib/format';
-import type { Entry, Job, Paper, Step } from '@/types';
+import type { Entry, Job, Paper, Plan, Step } from '@/types';
 
-export default function Show({ job, entries, papers }: { job: Job; entries: Entry[]; papers: Paper[] }) {
+export default function Show({
+    job,
+    entries,
+    papers,
+    plans,
+}: {
+    job: Job;
+    entries: Entry[];
+    papers: Paper[];
+    plans: Plan[];
+}) {
     const [open, setOpen] = useState<'edit' | 'finish' | 'entry' | null>(null);
     const close = () => setOpen(null);
     const spent = entries.reduce((total, entry) => total + (entry.cost_cents ?? 0), 0);
@@ -57,6 +67,7 @@ export default function Show({ job, entries, papers }: { job: Job; entries: Entr
             <div className="grid gap-x-12 lg:grid-cols-2">
                 <div>
                     <Steps job={job} steps={job.steps ?? []} />
+                    <PlansSection plans={plans} jobId={job.id} placeId={job.place_id ?? undefined} />
                     <PapersSection papers={papers} links={{ job_id: job.id }} />
                 </div>
                 <Section title="Costs and notes" action={<Add onClick={() => setOpen('entry')}>Add one</Add>}>

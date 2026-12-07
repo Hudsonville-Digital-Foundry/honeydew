@@ -40,11 +40,11 @@ export const months = Array.from({ length: 12 }, (_, month) =>
     new Date(2026, month, 1).toLocaleDateString('en-US', { month: 'long' }),
 );
 
-export function rhythm({ every, unit, month }: Upkeep) {
+export function rhythm({ every, unit, month, from_month, to_month }: Upkeep) {
     if (month) return every === 1 ? `Every ${months[month - 1]}` : `Every ${every} years in ${months[month - 1]}`;
-    if (every === 1) return `Every ${unit.slice(0, -1)}`;
+    const season = from_month && to_month ? `, ${months[from_month - 1]} to ${months[to_month - 1]}` : '';
 
-    return `Every ${every} ${unit}`;
+    return (every === 1 ? `Every ${unit.slice(0, -1)}` : `Every ${every} ${unit}`) + season;
 }
 
 export function where(item: Upkeep | Job) {
