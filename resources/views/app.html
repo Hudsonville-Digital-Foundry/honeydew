@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+        <meta name="apple-mobile-web-app-title" content="Honeydew">
+        <meta name="theme-color" content="#dcebb5" media="(prefers-color-scheme: light)">
+        <meta name="theme-color" content="#141c33" media="(prefers-color-scheme: dark)">
+        <link rel="icon" href="/icon.svg" type="image/svg+xml">
+        <link rel="apple-touch-icon" href="/icon-180.png">
+        <link rel="manifest" href="/manifest.webmanifest">
+        {{viteReactRefresh}}
+        {{vite "resources/js/app.tsx"}}
+        {{.Head}}
+    </head>
+    <body>
+        {{.Body}}
+    </body>
+</html>

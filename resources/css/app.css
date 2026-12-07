@@ -1,0 +1,212 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/atkinson-hyperlegible-next';
+
+@source '../js';
+
+/*
+ * Atkinson Hyperlegible keeps 0 and O, and 1, l and I apart, which matters in an app full of model
+ * and serial numbers.
+ */
+:root {
+    color-scheme: light dark;
+    --paper: light-dark(#ffffff, #10182b);
+    --ink: light-dark(#1d2b4a, #e9eedd);
+    --quiet: light-dark(#56617c, #a6b0c8);
+    --line: light-dark(#d5dbe7, #2c3957);
+    --melon: light-dark(#dcebb5, #35491f);
+    --leaf: light-dark(#456d17, #b9d97d);
+    --alarm: light-dark(#b3311f, #ff9d8c);
+    --lamp: #ffd35c;
+    --night: #1d2b4a;
+    --room: #2d3f68;
+    --earth: #141e36;
+    --wall: #93a3c9;
+}
+
+@theme inline {
+    --font-sans: 'Atkinson Hyperlegible Next Variable', ui-sans-serif, system-ui, sans-serif;
+    --color-paper: var(--paper);
+    --color-ink: var(--ink);
+    --color-quiet: var(--quiet);
+    --color-line: var(--line);
+    --color-melon: var(--melon);
+    --color-leaf: var(--leaf);
+    --color-alarm: var(--alarm);
+    --color-lamp: var(--lamp);
+    --color-night: var(--night);
+}
+
+@layer base {
+    body {
+        background: var(--paper);
+        color: var(--ink);
+        font-size: 1.0625rem;
+        line-height: 1.5;
+    }
+
+    button:not(:disabled) {
+        cursor: pointer;
+    }
+
+    :focus-visible {
+        outline: 3px solid var(--leaf);
+        outline-offset: 2px;
+    }
+
+    dialog::backdrop {
+        background: rgb(20 30 54 / 0.6);
+    }
+}
+
+@layer components {
+    .field {
+        width: 100%;
+        border: 1px solid var(--quiet);
+        border-radius: 6px;
+        background: var(--paper);
+        padding: 0.5rem 0.75rem;
+        min-height: 2.75rem;
+        /* Anything under 16px makes iPhones zoom in on focus. */
+        font-size: 1rem;
+    }
+
+    /* The house in cross-section, always at night so a lit room stands out. */
+    .night {
+        position: relative;
+        overflow: hidden;
+        background: linear-gradient(var(--night) 60%, #31466f);
+        color: #e9eedd;
+    }
+
+    .moon {
+        position: absolute;
+        top: 1.25rem;
+        right: 1.5rem;
+        width: 2.75rem;
+        height: 2.75rem;
+        border-radius: 50%;
+        background: #dcebb5;
+        box-shadow: inset -0.5rem -0.25rem 0 #bfd58c;
+    }
+
+    .house {
+        position: relative;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 5.5rem;
+        padding: 1.5rem 0 0 1rem;
+    }
+
+    .roof {
+        position: relative;
+        height: 7rem;
+        margin: 0 -0.5rem;
+        clip-path: polygon(50% 0, 100% 100%, 0 100%);
+        background: var(--wall);
+    }
+
+    .roof > div {
+        position: absolute;
+        inset: 3px 7px 0;
+        clip-path: polygon(50% 0, 100% 100%, 0 100%);
+        display: flex;
+        background: var(--room);
+    }
+
+    .roof .room {
+        border: 0;
+        align-items: flex-end;
+        justify-content: center;
+        text-align: center;
+        padding-inline: 18%;
+    }
+
+    .floor {
+        display: flex;
+        flex-wrap: wrap;
+        border: solid var(--wall);
+        border-width: 1px 2px;
+    }
+
+    .room {
+        display: flex;
+        flex: 1 1 5.25rem;
+        min-width: 0;
+        min-height: 4.75rem;
+        padding: 0.5rem;
+        border: 1px solid var(--wall);
+        background: var(--room);
+        font-size: 0.875rem;
+        line-height: 1.2;
+        overflow-wrap: break-word;
+    }
+
+    .room:hover {
+        background: #3a4f7f;
+    }
+
+    .room:focus-visible,
+    .ground a:focus-visible {
+        outline-color: #fff;
+        outline-offset: -4px;
+    }
+
+    .room[data-lit='true'],
+    .ground a[data-lit='true'] {
+        background: var(--lamp);
+        color: var(--night);
+        font-weight: 650;
+    }
+
+    .ground {
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        gap: 2px;
+    }
+
+    .ground a {
+        display: block;
+        min-height: 2.75rem;
+        padding: 0.5rem;
+        background: #3c5c33;
+        font-size: 0.875rem;
+        line-height: 1.2;
+    }
+
+    .below {
+        grid-column: 1 / -1;
+        margin-left: -1rem;
+        padding: 0 5.5rem 1rem 1rem;
+        border-top: 4px solid #6f9a52;
+        background: var(--earth);
+    }
+
+    @media (min-width: 40rem) {
+        .house {
+            grid-template-columns: minmax(0, 1fr) 9rem;
+            padding-left: 2.5rem;
+        }
+
+        .below {
+            margin-left: -2.5rem;
+            padding: 0 9rem 2rem 2.5rem;
+        }
+
+        .room {
+            flex-basis: 7rem;
+            min-height: 5.5rem;
+            font-size: 1rem;
+        }
+
+        .ground a {
+            font-size: 1rem;
+        }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .room,
+        .ground a {
+            transition: background-color 0.5s;
+        }
+    }
+}

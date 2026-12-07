@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.House.Name}}</title>
+<style>
+body { font: 17px/1.5 system-ui, sans-serif; color: #1d2b4a; max-width: 44rem; margin: 2rem auto; padding: 0 1.25rem 4rem; }
+h1 { font-size: 2.25rem; line-height: 1.1; margin-bottom: .25rem; }
+h2 { margin-top: 3rem; border-bottom: 2px solid #1d2b4a; padding-bottom: .25rem; }
+h3 { margin: 2rem 0 .5rem; }
+h4 { margin: 1rem 0 .25rem; }
+p, dl { margin: .25rem 0; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 0 1rem; }
+dt, .quiet { color: #56617c; }
+dd { margin: 0; }
+li { margin-bottom: .75rem; }
+.keep { white-space: pre-line; }
+</style>
+</head>
+<body>
+<h1>{{.House.Name}}</h1>
+<p class="quiet">{{with .House.Address}}{{.}}. {{end}}{{with .House.YearBuilt}}Built in {{.}}. {{end}}This is the house's record, kept in Honeydew. To keep adding to it, import this zip file into a Honeydew of your own.</p>
+
+<h2>Rooms and things</h2>
+{{define "thing"}}
+<h4>{{.Name}}{{if .RetiredOn}} (removed {{.RetiredOn}}){{end}}</h4>
+<dl>
+{{with .Maker}}<dt>Maker</dt><dd>{{.}}</dd>{{end}}
+{{with .Model}}<dt>Model</dt><dd>{{.}}</dd>{{end}}
+{{with .Serial}}<dt>Serial number</dt><dd>{{.}}</dd>{{end}}
+{{with .InstalledOn}}<dt>Installed</dt><dd>{{.}}</dd>{{end}}
+{{with .WarrantyUntil}}<dt>Warranty until</dt><dd>{{.}}</dd>{{end}}
+{{range .Facts.V}}{{if .Value}}<dt>{{.Label}}</dt><dd>{{.Value}}</dd>{{end}}{{end}}
+</dl>
+{{with .Notes}}<p class="keep">{{.}}</p>{{end}}
+{{end}}
+{{range .Places}}
+<h3>{{.Name}}</h3>
+<dl>{{range .Facts.V}}{{if .Value}}<dt>{{.Label}}</dt><dd>{{.Value}}</dd>{{end}}{{end}}</dl>
+{{with .Notes}}<p class="keep">{{.}}</p>{{end}}
+{{range thingsIn .ID}}{{template "thing" .}}{{end}}
+{{end}}
+{{with thingsIn 0}}<h3>Whole house</h3>{{range .}}{{template "thing" .}}{{end}}{{end}}
+
+<h2>Upkeep</h2>
+<ul>
+{{range .Upkeep}}<li><strong>{{.Name}}</strong>. Next due {{.DueOn}}{{with .LastDoneOn}}, last done {{.}}{{end}}.{{with .How}}<br><span class="quiet">{{.}}</span>{{end}}</li>{{end}}
+</ul>
+
+<h2>What's happened</h2>
+<ul>
+{{range .Entries}}<li>{{.HappenedOn}}: <strong>{{.Title}}</strong>{{with thing .ThingID}} ({{.}}){{end}}{{with .CostCents}}, {{money .}}{{end}}{{with .Body}}<br><span class="keep">{{.}}</span>{{end}}</li>{{else}}<li>Nothing recorded yet.</li>{{end}}
+</ul>
+
+{{if .People}}<h2>People</h2>
+<ul>
+{{range .People}}<li><strong>{{.Name}}</strong>{{with .Trade}}, {{.}}{{end}}{{with .Company}}, {{.}}{{end}}{{with .Phone}}<br>{{.}}{{end}}{{with .Email}}<br>{{.}}{{end}}{{with .Notes}}<br><span class="keep">{{.}}</span>{{end}}</li>{{end}}
+</ul>{{end}}
+
+{{if .Papers}}<h2>Papers</h2>
+<ul>
+{{range .Papers}}<li><a href="{{.File}}">{{.Name}}</a>{{with thing .ThingID}} ({{.}}){{end}}{{with place .PlaceID}} ({{.}}){{end}}</li>{{end}}
+</ul>{{end}}
+</body>
+</html>

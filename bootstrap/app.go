@@ -1,0 +1,64 @@
+package bootstrap
+
+import (
+	"strings"
+
+	laravel "go.laravel.com"
+	"go.laravel.com/auth"
+	"go.laravel.com/config"
+	"go.laravel.com/db"
+	"go.laravel.com/db/sqlite"
+	"go.laravel.com/inertia"
+
+	"honeydew/commands"
+	"honeydew/database/migrations"
+	"honeydew/middleware"
+	"honeydew/models"
+	"honeydew/resources"
+	"honeydew/routes"
+)
+
+func Options() laravel.Options {
+	return laravel.Options{
+		Configure: func(cfg *config.Config, env *config.Env) {
+			cfg.Filesystems.Disks[models.PapersDisk] = config.LocalDisk{Root: "storage/app/papers"}
+		},
+		Routes: laravel.Routes{
+			Web:    routes.Web,
+			Health: "/up",
+		},
+		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
+			m.Web.Append(auth.Session[models.User]{})
+			m.Web.Append(middleware.House{})
+			m.Web.Append(inertia.Middleware{
+				Share:          share,
+				ErrorPage:      "Error",
+				EncryptHistory: true,
+			})
+		},
+		Views:      resources.Views,
+		Drivers:    []db.Driver{sqlite.Driver},
+		Migrations: migrations.All,
+		Commands:   commands.All,
+		Packages:   []laravel.Package{trustedProxies{}},
+	}
+}
+
+// trustedProxies trusts the X-Forwarded-* headers of the proxies TRUSTED_PROXIES lists, as
+// comma-separated addresses or networks, so links come out as https behind a TLS proxy.
+type trustedProxies struct{}
+
+func (trustedProxies) Register(app *laravel.Registrar) error {
+	var proxies []string
+	for proxy := range strings.SplitSeq(app.Env().String("TRUSTED_PROXIES", ""), ",") {
+		if proxy = strings.TrimSpace(proxy); proxy != "" {
+			proxies = append(proxies, proxy)
+		}
+	}
+
+	if len(proxies) > 0 {
+		app.Middleware(func(m *laravel.Middleware) { m.Proxies = proxies })
+	}
+
+	return nil
+}

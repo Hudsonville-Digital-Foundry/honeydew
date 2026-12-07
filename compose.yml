@@ -1,0 +1,15 @@
+services:
+    honeydew:
+        build: .
+        restart: unless-stopped
+        ports:
+            - '${PORT:-8000}:8000'
+        environment:
+            # The address you open Honeydew at. It answers only requests for this host.
+            APP_URL: ${APP_URL:-http://localhost:8000}
+            TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+        volumes:
+            - honeydew:/app/storage/app
+
+volumes:
+    honeydew:

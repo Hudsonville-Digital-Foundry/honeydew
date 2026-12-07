@@ -1,0 +1,11 @@
+/honeydew
+/node_modules
+/.vite
+/public/build
+/public/hot
+.env
+/storage/**
+!/storage/app/
+!/storage/app/.gitkeep
+!/storage/logs/
+!/storage/logs/.gitkeep
