@@ -107,3 +107,9 @@ npm run dev
 Reminders go out from the scheduler, `go run . schedule:work`.
 
 `go test ./...` runs the tests, and `npm run check` lints and typechecks the frontend. `AGENTS.md` has the conventions.
+
+## License
+
+Honeydew is open source under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0). Copyright 2026 Hudsonville Digital Foundry.
+
+You can use, copy, change, and host it. If you change it and let people use your changed copy over a network, offer them its source code under the same license.
