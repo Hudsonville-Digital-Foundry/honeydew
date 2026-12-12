@@ -24,14 +24,9 @@ Self-hosted, one container, one SQLite file. Open source under the AGPL-3.0.
 
 One install is one household, with as many houses as you like.
 
-## Why "2"
+## Looking for 1.0?
 
-Honeydew 2 is a fresh start. The first Honeydew (November 2025 to May 2026) was planned as a hosted service with free and paid tiers, built as a Next.js app on Cloudflare Workers with separate workers for the API, notifications and Claude, and a sync engine to keep them in step. It taught us a few things this version is built on:
-
-- **One household, one install.** A record of your house belongs with you. Honeydew 2 is self-hosted and open source, with no accounts to sell and no tiers.
-- **Small enough to run at home.** Four services and a sync layer took more care than the house did. This version is one container and one SQLite file.
-- **Start from the house.** The first version was lists of tasks, documents and contractors joined by links. Here rooms and things come first, and everything else hangs off them.
-- **Handing the record on is the point.** Transferring a house to the next owner was going to be a paid extra. The house file does it for free, and opens in a browser without Honeydew at all.
+The original Honeydew was built on a different stack (Next.js on Cloudflare Workers) and is archived at [Hudsonville-Digital-Foundry/honeydew-v1](https://github.com/Hudsonville-Digital-Foundry/honeydew-v1).
 
 ## Running it
 
