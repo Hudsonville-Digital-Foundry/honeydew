@@ -24,6 +24,8 @@ Self-hosted, one container, one SQLite file. Open source under the AGPL-3.0.
 
 One install is one household, with as many houses as you like.
 
+## Looking for 1.0?
+
 The original Honeydew was built on a different stack (Next.js on Cloudflare Workers) and is archived at [Hudsonville-Digital-Foundry/honeydew-v1](https://github.com/Hudsonville-Digital-Foundry/honeydew-v1).
 
 ## Running it
