@@ -7,11 +7,10 @@ Thanks for helping. Honeydew is a [Laravel for Go](https://laravel.com/go) app w
 Issues are turned off. Send a pull request instead, written by you or your agent:
 
 - **A bug:** a failing test that shows it is the best report, with the fix if you have one. Say what you did, what you expected, and what happened, plus your version and how you run it.
-- **An idea:** a small change, or a draft pull request that says what you were trying to get done.
+- **A small idea:** a pull request that makes the change and says what you were trying to get done.
+- **A large idea:** start a [discussion](https://github.com/Hudsonville-Digital-Foundry/honeydew/discussions) first, so we can talk it through before anyone writes it.
 
 Honeydew stays small on purpose: one household per install, one container, one SQLite file, so ideas that keep it that way have the best chance.
-
-For anything large, open a draft pull request early with a short description, so we can talk before you build all of it.
 
 ## Pull requests
 
