@@ -54,7 +54,7 @@ def svg(w, h, body):
 def lockup(app, fonts, mark_body, colors):
     """Mark on the left, wordmark to the right with its cap height centred on the mark."""
     size = H * app["text_ratio"]
-    x = H + H * app["gap_ratio"]
+    x = H * app.get("mark_ratio", 1) + H * app["gap_ratio"]
     first = fonts[app["runs"][0]["font"]]
     baseline = (H + cap_height(first, size)) / 2
     parts = []
@@ -89,11 +89,13 @@ def build(app, font_dir):
     os.makedirs(os.path.join(BRAND, "svg"), exist_ok=True)
     os.makedirs(os.path.join(BRAND, "png"), exist_ok=True)
     out = {
-        "mark.svg": svg(H, H, app["mark"](H)),
+        "mark.svg": svg(H * app.get("mark_ratio", 1), H, app["mark"](H)),
         "mark-square.svg": svg(H, H, app["mark_square"](H)),
         "logo-light-mode.svg": lockup(app, fonts, app["mark"](H), app["light"]),
         "logo-dark-mode.svg": lockup(app, fonts, app.get("mark_dark", app["mark"])(H), app["dark"]),
     }
+    if app.get("mark_tile"):
+        out["mark-tile.svg"] = svg(H, H, app["mark_tile"](H))
     if app.get("mono_mark"):
         for name, color in (("black", "#000000"), ("white", "#FFFFFF")):
             colors = {k: color for k in app["light"]}
@@ -104,7 +106,7 @@ def build(app, font_dir):
             fh.write(text)
         stem = name[:-4]
         if stem.startswith("mark"):
-            sizes = (16, 32, 48, 64, 128, 180, 192, 256, 512, 1024) if stem in ("mark", "mark-square") else (512,)
+            sizes = (16, 32, 48, 64, 128, 180, 192, 256, 512, 1024) if stem in ("mark", "mark-square", "mark-tile") else (512,)
             for s in sizes:
                 png(text, os.path.join(BRAND, "png", f"{stem}-{s}.png"), height=s)
         else:
@@ -142,33 +144,54 @@ def preview(app, out):
         for s in sizes:
             m = mark if s == 160 else img(out["mark.svg"], s)
             sheet.alpha_composite(m, (x, y + 160 - s))
-            x += s + 40
+            x += m.width + 40
     sheet.convert("RGB").save(os.path.join(BRAND, "preview.png"), optimize=True)
 
 
-# Honeydew 2: the night house from public/icon.svg, the name in Atkinson Hyperlegible Next 700
-# (the bold "Honeydew 2" on the sign-in page). The house is clipped to a rounded tile next to
-# the name; app icons use it full-bleed. No one-colour version: the lit window is the point.
-SCENE = ('<rect width="64" height="64" fill="#1d2b4a"/><circle cx="46" cy="17" r="8" fill="#dcebb5"/>'
-         '<path d="M8 35 29 16l21 19v20H8z" fill="#93a3c9"/><path d="M12 36.5 29 21l17 15.5V51H12z" fill="#2d3f68"/>'
-         '<path d="M23 37h12v14H23z" fill="#ffd35c"/><path d="M0 51h64v13H0z" fill="#3c5c33"/>')
+# Honeydew 2: the melon slice from version 1 (public/logo.png and the app icons in
+# Hudsonville-Digital-Foundry/honeydew-v1), redrawn as a vector, with the name in Atkinson Hyperlegible Next
+# 700, the app's font. The slice is a half circle tipped 14.4 degrees, drawn in a box 345 by 225 units.
+RIND, FLESH, HEART, NIGHT = "#ABCB28", "#E1F35B", "#F5FF93", "#1D2B4A"
+VIEW_X, VIEW_Y, VIEW_W, VIEW_H = -175, -50, 345, 225
 
 
-def _scene(h, rounded):
-    clip = (f'<clipPath id="c"><rect width="64" height="64" rx="14"/></clipPath>' if rounded else "")
-    attr = ' clip-path="url(#c)"' if rounded else ""
-    return f'<g transform="scale({h / 64:.4f})">{clip}<g{attr}>{SCENE}</g></g>'
+def _half(r):
+    return f"M{-r} 0A{r} {r} 0 0 0 {r} 0Z"
+
+
+def _slice():
+    return (f'<g transform="rotate(14.4)"><path d="{_half(160)}" fill="{RIND}"/><path d="{_half(143)}" fill="{FLESH}"/>'
+            f'<path d="{_half(104)}" fill="{HEART}"/>'
+            f'<path d="{_half(160)}" fill="none" stroke="#000" stroke-width="13" stroke-linejoin="round"/>'
+            '<ellipse cx="-42" cy="30" rx="11" ry="12" fill="#000"/><ellipse cx="42" cy="30" rx="11" ry="12" fill="#000"/>'
+            '<path d="M-20 47Q0 68 20 47" fill="none" stroke="#000" stroke-width="9" stroke-linecap="round"/></g>')
+
+
+def _melon(h):
+    s = h / VIEW_H
+    return f'<g transform="scale({s:.5f}) translate({-VIEW_X} {-VIEW_Y})">{_slice()}</g>'
+
+
+def _tile(h, rounded):
+    # The slice centred on a night-blue square (Honeydew 2's theme color), 76% of the width.
+    s = h * 0.76 / VIEW_W
+    dx, dy = (h - VIEW_W * s) / 2, (h - VIEW_H * s) / 2 + h * 0.03
+    rx = f' rx="{h * 0.22:.3f}"' if rounded else ""
+    return (f'<rect width="{h}" height="{h}"{rx} fill="{NIGHT}"/>'
+            f'<g transform="translate({dx:.3f} {dy:.3f}) scale({s:.5f}) translate({-VIEW_X} {-VIEW_Y})">{_slice()}</g>')
 
 
 APP = {
     "fonts": {"sans": ("AtkinsonHyperlegibleNext[wght].ttf", {"wght": 700})},
     "runs": [{"text": "Honeydew 2", "font": "sans", "color": "ink"}],
-    "text_ratio": 0.6,
-    "gap_ratio": 0.3,
+    "mark_ratio": VIEW_W / VIEW_H,
+    "text_ratio": 0.62,
+    "gap_ratio": 0.28,
     "light": {"ink": "#1D2B4A"},
     "dark": {"ink": "#E9EEDD"},
-    "mark": lambda h: _scene(h, True),
-    "mark_square": lambda h: _scene(h, False),
+    "mark": _melon,
+    "mark_square": lambda h: _tile(h, False),
+    "mark_tile": lambda h: _tile(h, True),
     "preview_bg": ("#FFFFFF", "#10182B"),
 }
 
